@@ -1,14 +1,44 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { NavLink } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import * as LucideIcons from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import logoImage from "../../assets/logo-emasa1.png";
 import { APP_VERSION } from '../../config/version';
+import SidebarItem from './SidebarItem'; 
 
 const Sidebar = ({ isOpen, onToggle }) => {
   const { user } = useAuth();
-  const modulos = user?.modulos ?? [];
+  const modulosRaw = user?.modulos ?? [];
+
+  // Agrupación automática usando el 'id_padre' que viene de la base de datos
+  const modulosAgrupados = useMemo(() => {
+    const tree = [];
+    const map = {};
+
+    // 1. Preparamos el mapa de todos los módulos
+    modulosRaw.forEach((mod) => {
+      map[mod.id_modulo] = { ...mod, submodulos: [] };
+    });
+
+    // 2. Construimos la jerarquía
+    modulosRaw.forEach((mod) => {
+      if (mod.id_padre) {
+        // Si tiene padre y el padre está en los permisos, lo metemos como submódulo
+        if (map[mod.id_padre]) {
+          map[mod.id_padre].submodulos.push(map[mod.id_modulo]);
+        } else {
+          // Si por alguna razón no se le dio permiso al padre, lo mostramos en la raíz
+          tree.push(map[mod.id_modulo]);
+        }
+      } else {
+        // Si no tiene padre (es NULL), es un módulo principal
+        tree.push(map[mod.id_modulo]);
+      }
+    });
+
+    return tree;
+  }, [modulosRaw]);
 
   return (
     <aside className={`hidden lg:flex flex-col bg-gradient-to-b from-[#2ecc70] to-[#334a5e] text-white transition-all duration-300 ${isOpen ? 'w-64' : 'w-20'}`}>
@@ -36,35 +66,21 @@ const Sidebar = ({ isOpen, onToggle }) => {
         </div>
       )}
 
-      {/* Menú dinámico */}
+      {/* Menú dinámico renderizando el árbol */}
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-        {modulos.map((modulo) => {
-          const Icon = LucideIcons[modulo.icono] ?? LucideIcons.Circle;
-          return (
-            <NavLink
-              key={modulo.id_modulo}
-              to={modulo.ruta}
-              className={({ isActive }) => `
-                w-full flex items-center gap-3 rounded-lg transition-all
-                ${isOpen ? 'px-4 py-3' : 'px-3 py-3 justify-center'}
-                ${isActive ? 'bg-white text-green-700 shadow-lg' : 'hover:bg-green-800 text-white'}
-              `}
-              title={!isOpen ? modulo.nombre : ''}
-            >
-              <Icon className={`flex-shrink-0 ${isOpen ? 'w-5 h-5' : 'w-6 h-6'}`} />
-              {isOpen && <span className="font-medium">{modulo.nombre}</span>}
-            </NavLink>
-          );
-        })}
+        {modulosAgrupados.map((modulo) => (
+          <SidebarItem key={modulo.id_modulo} modulo={modulo} isOpen={isOpen} />
+        ))}
       </nav>
-       {/* Footer versión */}
-<div className={`border-t border-white/10 ${isOpen ? 'px-4 py-3' : 'px-2 py-3'}`}>
-  <div className="flex justify-center items-center">
-    <span className="text-[11px] text-white/50 tracking-[0.15em]">
-      {APP_VERSION}
-    </span>
-  </div>
-</div>
+
+      {/* Footer versión */}
+      <div className={`border-t border-white/10 ${isOpen ? 'px-4 py-3' : 'px-2 py-3'}`}>
+        <div className="flex justify-center items-center">
+          <span className="text-[11px] text-white/50 tracking-[0.15em]">
+            {APP_VERSION}
+          </span>
+        </div>
+      </div>
 
     </aside>
   );

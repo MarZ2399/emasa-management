@@ -32,6 +32,8 @@ import CallReport from './components/reports/CallReport';
 
 import { useAuth } from './hooks/useAuth';
 
+import UserManagementModule from './components/maestros/Usuarios/UserManagementModule';
+
 
 
 // ── Página Sin Acceso (inline) ────────────────────────────────────
@@ -197,7 +199,13 @@ const MainLayoutWrapper = () => {
           {/* ── Sin Acceso ── */}
           <Route path="/sin-acceso" element={<SinAccesoPage />} />
 
-        
+        {/* ── Maestros ── */}
+          <Route path="/maestros/usuarios" element={
+            <ProtectedRoute ruta="/maestros/usuarios">
+              <UserManagementModule />
+            </ProtectedRoute>
+          } />
+          
           {/* ── 404 ── */}
           <Route path="*" element={
             <div className="max-w-7xl mx-auto">
